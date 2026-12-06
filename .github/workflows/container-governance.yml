@@ -52,11 +52,11 @@ jobs:
           echo "Executing baseline diagnostic container audit..."
           rover-slim audit .
 
-      - name: 5. Optimization with GoA Sentinel Verification
+      - name: 5. Optimization with Runtime Verification
         id: optimize
         run: |
-          echo "Executing autonomous container optimization and Green-on-Arrival Sentinel verification..."
-          rover-slim optimize . --verify-goa
+          echo "Executing autonomous container optimization and runtime verification..."
+          rover-slim optimize . --verify
 
       - name: 6. Policy Gate Evaluation
         id: policy-gate
@@ -90,7 +90,7 @@ jobs:
           overall_status = report.get("status", "UNKNOWN")
 
           print(f"  * Overall Status        : {overall_status}")
-          print(f"  * GoA Sentinel Status   : {goa_status}")
+          print(f"  * Runtime Verification  : {goa_status}")
           print(f"  * Final Image Size      : {size_mb:.2f} MB (Policy Threshold: <= {MAX_IMAGE_SIZE_MB} MB)")
           print(f"  * Layer Waste Ratio     : {wasted_pct:.2f}% (Policy Threshold: <= {MAX_WASTED_PERCENT}%)")
           print(f"  * Critical CVEs         : {critical_cves} (Policy Threshold: == 0)")
@@ -103,7 +103,7 @@ jobs:
               violations.append(f"Optimization report status is {overall_status} (must be PASSED)")
 
           if goa_status != "GREEN (PASSED)":
-              violations.append(f"Green-on-Arrival Sentinel verification failed with status: {goa_status}")
+              violations.append(f"Runtime verification failed with status: {goa_status}")
 
           if size_mb > MAX_IMAGE_SIZE_MB:
               violations.append(f"Image size {size_mb:.2f} MB exceeds policy maximum of {MAX_IMAGE_SIZE_MB} MB")

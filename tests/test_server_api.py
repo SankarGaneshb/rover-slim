@@ -83,13 +83,19 @@ def test_apply_and_rollback(client):
     rb_data = res_rb.json()
     assert rb_data["status"] == "success"
 
-def test_verify_goa(client):
+def test_verify_runtime(client):
     test_client, repo_path = client
     res = test_client.post("/api/verify", json={"path": repo_path})
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "success"
     assert "verification" in data
+
+
+def test_security_scorecard_removed(client):
+    test_client, repo_path = client
+    res = test_client.post("/api/security-scorecard", json={"path": repo_path})
+    assert res.status_code == 404
 
 def test_export_formats(client):
     test_client, repo_path = client

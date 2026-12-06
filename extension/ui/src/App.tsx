@@ -19,22 +19,23 @@ import {
   Trophy,
   Activity,
   MessageSquare,
-  Shield
+  Shield,
+  HelpCircle
 } from 'lucide-react';
 import { createDockerDesktopClient } from '@docker/extension-api-client';
 import { MetricCards } from './components/MetricCards';
 import { DependencyMatrix, PrunedDependency } from './components/DependencyMatrix';
 import { DiffViewer } from './components/DiffViewer';
-import { GoAConsole } from './components/GoAConsole';
 import { ExportHub } from './components/ExportHub';
 import { LocalImageExplorer, LocalDockerImage } from './components/LocalImageExplorer';
 import { BloatExplainerCard, BloatDiagnosticReport } from './components/BloatExplainerCard';
 import { SandboxStudio } from './components/SandboxStudio';
 import { CloudROICalculator } from './components/CloudROICalculator';
-import { SecurityScorecard, SecurityScorecardReport } from './components/SecurityScorecard';
 import { AchievementTrophyCard } from './components/AchievementTrophyCard';
 import { FeedbackModal } from './components/FeedbackModal';
 import { ThemeSelector } from './components/ThemeSelector';
+import { FeatureHelpModal } from './components/FeatureHelpModal';
+import { HelpCalloutTrigger } from './components/HelpCalloutTrigger';
 import { triggerConfetti } from './utils/confetti';
 import { unlockBadge, loadGamificationState } from './utils/gamification';
 import { ThemeMode, loadSavedTheme, saveTheme, applyTheme } from './utils/theme';
@@ -51,7 +52,7 @@ try {
 export const App: React.FC = () => {
   // Navigation & Workflow state
   const [sourceMode, setSourceMode] = useState<'images' | 'folder'>('images');
-  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'metrics' | 'bloat' | 'deps' | 'diff' | 'sandbox' | 'roi' | 'security' | 'trophies' | 'export'>('metrics');
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'metrics' | 'bloat' | 'deps' | 'diff' | 'sandbox' | 'roi' | 'trophies' | 'export'>('metrics');
   const [inOptimizationView, setInOptimizationView] = useState<boolean>(false);
 
   // Target inputs
@@ -66,6 +67,13 @@ export const App: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
   const [feedbackContext, setFeedbackContext] = useState<string>('general');
+  const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  const [activeHelpFeature, setActiveHelpFeature] = useState<string>('audit-and-slim');
+
+  const handleOpenHelp = (featureId: string) => {
+    setActiveHelpFeature(featureId);
+    setIsHelpOpen(true);
+  };
 
   // Sync theme changes
   useEffect(() => {
@@ -99,9 +107,8 @@ export const App: React.FC = () => {
   const [report, setReport] = useState<any>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Bloat & Security Diagnostic State
+  // Bloat Diagnostic State
   const [bloatReport, setBloatReport] = useState<BloatDiagnosticReport | null>(null);
-  const [securityScorecard, setSecurityScorecard] = useState<SecurityScorecardReport | null>(null);
 
   const [prodPackages, setProdPackages] = useState<string[]>([]);
   const [devPackages, setDevPackages] = useState<string[]>([]);
@@ -226,7 +233,6 @@ export const App: React.FC = () => {
     setErrorMessage(null);
     setReport(null);
     setBloatReport(null);
-    setSecurityScorecard(null);
     setDiffData({ originalDockerfile: '', optimizedDockerfile: '', unifiedDiff: '', improvements: [] });
     setProdPackages([]);
     setDevPackages([]);
@@ -282,16 +288,6 @@ export const App: React.FC = () => {
         console.warn('Bloat diagnosis unavailable for target:', bloatErr);
       }
 
-      // Fetch Security Scorecard
-      try {
-        const secJson = await apiCall('/api/security-scorecard', 'POST', { path: path || '.' });
-        if (secJson?.scorecard) {
-          setSecurityScorecard(secJson.scorecard);
-        }
-      } catch (secErr) {
-        console.warn('Security scorecard unavailable for target:', secErr);
-      }
-
       setStatusMessage(`Analysis complete for ${imageTag || path}!`);
     } catch (e: any) {
       console.error('Audit failed:', e);
@@ -309,7 +305,7 @@ export const App: React.FC = () => {
 
   const handleOptimizeAction = async () => {
     setIsLoading(true);
-    setStatusMessage('Running multi-stage synthesis & GoA Sentinel verification...');
+    setStatusMessage('Running multi-stage synthesis & runtime verification...');
     setErrorMessage(null);
     try {
       const data = await apiCall('/api/optimize', 'POST', {
@@ -320,7 +316,7 @@ export const App: React.FC = () => {
       });
       if (data?.report) {
         setReport(data.report);
-        setStatusMessage('Container optimized successfully! All GoA Sentinel health probes passed.');
+        setStatusMessage('Container optimized successfully! All runtime verification checks passed.');
         
         // Celebration confetti & Badge unlock
         triggerConfetti();
@@ -408,7 +404,7 @@ export const App: React.FC = () => {
 * **Optimized Size**: \`${report.optimized.uncompressed_size_mb.toFixed(1)} MB\`
 * **Reduction**: \`${isLean ? '0.0% (ALREADY LEAN)' : `-${reductionPct}%`}\` (${isLean ? 'Clean minimal baseline' : `Saved ${savedMb.toFixed(1)} MB`})
 * **OCI Layer Count**: \`${report.baseline.layer_count}\` → \`${report.optimized.layer_count}\` layers
-* **GoA Sentinel Health**: \`${report.goa_verification?.overall_status || 'GREEN (PASSED)'}\`
+* **Runtime Verification**: \`${report.goa_verification?.overall_status || 'GREEN (PASSED)'}\`
 
 ## ✂️ Dependency Segregation Breakdown
 ${dependencyBreakdown}
@@ -416,7 +412,7 @@ ${dependencyBreakdown}
 ---
 *Optimized autonomously with Rover-Slim Desktop Extension*`;
     } else if (format === 'github_action') {
-      return `name: Rover-Slim Container Optimization & GoA Sentinel
+      return `name: Rover-Slim Autonomous Container Optimization
 
 on:
   pull_request:
@@ -439,8 +435,8 @@ jobs:
       - name: Install Rover-Slim
         run: pip install rover-slim
 
-      - name: Optimize Container & Run GoA Sentinel
-        run: rover-slim optimize . --verify-goa
+      - name: Optimize Container & Verify Runtime
+        run: rover-slim optimize . --verify
 
       - name: Post Optimization Report to PR
         if: github.event_name == 'pull_request'
@@ -470,7 +466,7 @@ jobs:
   };
 
   return (
-    <div className="container" style={{ paddingBottom: '4rem', position: 'relative' }}>
+    <div className="container" style={{ paddingBottom: '1.5rem', position: 'relative' }}>
       {/* Top Header */}
       <header className="header">
         <div className="logo-group">
@@ -485,6 +481,22 @@ jobs:
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <ThemeSelector currentTheme={themeMode} onThemeChange={handleThemeChange} />
+
+          <button
+            onClick={() => handleOpenHelp('audit-and-slim')}
+            className="btn btn-secondary"
+            style={{
+              padding: '0.4rem 0.8rem',
+              fontSize: '0.8rem',
+              borderColor: 'rgba(14, 165, 233, 0.4)',
+              background: 'rgba(14, 165, 233, 0.1)',
+              color: '#38bdf8',
+            }}
+            title="Browse Feature Guides & What's this Help"
+          >
+            <HelpCircle size={14} color="#38bdf8" />
+            <span>What's this? Guide</span>
+          </button>
 
           <button
             onClick={() => setActiveWorkspaceTab('trophies')}
@@ -588,6 +600,7 @@ jobs:
                 onSelectAndAudit={handleSelectImageToSlim}
                 onRefresh={fetchImages}
                 isLoading={isLoading}
+                onOpenHelp={handleOpenHelp}
               />
             </div>
           )}
@@ -632,15 +645,24 @@ jobs:
                   </button>
                 </div>
 
-                <button
-                  className="btn btn-primary"
-                  style={{ width: '100%', justifyContent: 'center', padding: '0.8rem', fontSize: '1rem' }}
-                  onClick={() => startOptimizationForTarget(projectPath, '')}
-                  disabled={isLoading}
-                >
-                  <Zap size={18} />
-                  {isLoading ? 'Scanning Project...' : 'Analyze & Optimize Project'}
-                </button>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <button
+                    className="btn btn-primary"
+                    style={{ flex: 1, justifyContent: 'center', padding: '0.8rem', fontSize: '1rem' }}
+                    onClick={() => startOptimizationForTarget(projectPath, '')}
+                    disabled={isLoading}
+                  >
+                    <Zap size={18} />
+                    {isLoading ? 'Scanning Project...' : 'Analyze & Optimize Project'}
+                  </button>
+                  <HelpCalloutTrigger
+                    featureId="audit-and-slim"
+                    onOpenHelp={handleOpenHelp}
+                    variant="button"
+                    label="What's this?"
+                    style={{ padding: '0.8rem 1rem' }}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -696,24 +718,38 @@ jobs:
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <button
-                className="btn btn-secondary"
-                onClick={() => startOptimizationForTarget(projectPath, selectedImage)}
-                disabled={isLoading}
-              >
-                <RefreshCw size={14} className={isLoading ? 'spin' : ''} />
-                Re-Scan
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => startOptimizationForTarget(projectPath, selectedImage)}
+                  disabled={isLoading}
+                >
+                  <RefreshCw size={14} className={isLoading ? 'spin' : ''} />
+                  Re-Scan
+                </button>
+                <HelpCalloutTrigger
+                  featureId="re-scan"
+                  onOpenHelp={handleOpenHelp}
+                  title="What is Re-Scan? Click for feature guide"
+                />
+              </div>
 
-              <button
-                className="btn btn-primary"
-                onClick={handleOptimizeAction}
-                disabled={isLoading || !report}
-              >
-                <Zap size={14} />
-                {isLoading ? 'Synthesizing...' : 'Run GoA Optimization'}
-              </button>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <button
+                  className="btn btn-primary"
+                  onClick={handleOptimizeAction}
+                  disabled={isLoading || !report}
+                >
+                  <Zap size={14} />
+                  {isLoading ? 'Synthesizing...' : 'Run Autonomous Optimization'}
+                </button>
+                <HelpCalloutTrigger
+                  featureId="run-goa-optimization"
+                  onOpenHelp={handleOpenHelp}
+                  title="What is Run Autonomous Optimization? Click for feature guide"
+                />
+              </div>
             </div>
           </div>
 
@@ -737,63 +773,136 @@ jobs:
             </div>
           )}
 
-          {/* Focused Studio Tabs */}
-          <nav className="tabs-nav" style={{ overflowX: 'auto', whiteSpace: 'nowrap', paddingBottom: '0.25rem' }}>
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'metrics' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('metrics')}
-            >
-              <Layers size={16} /> 1. Metrics & Fat Diagnoser
-            </button>
+          {/* Focused Studio Tabs - 2 Clean Rows (Tabs 1-4 on Row 1, Tabs 5-8 on Row 2) */}
+          <nav
+            className="tabs-nav no-scrollbar"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.35rem',
+              borderBottom: '1px solid var(--border-color)',
+              marginBottom: '1.25rem',
+              paddingBottom: '0.35rem',
+              overflowX: 'hidden',
+            }}
+          >
+            {/* Row 1: Tabs 1 - 4 */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.35rem', width: '100%' }}>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'metrics' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('metrics')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <Layers size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  1. Metrics & Fat Diagnoser
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-metrics"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 1 guide"
+                />
+              </button>
 
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'deps' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('deps')}
-            >
-              <Rocket size={16} /> 2. Dependency Split ({prodPackages.length} Prod / {devPackages.length} Dev)
-            </button>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'deps' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('deps')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <Rocket size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  2. Dependency Split ({prodPackages.length}P / {devPackages.length}D)
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-deps"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 2 guide"
+                />
+              </button>
 
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'diff' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('diff')}
-            >
-              <GitCompare size={16} /> 3. Dockerfile Diff & Apply
-            </button>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'diff' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('diff')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <GitCompare size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  3. Dockerfile Diff & Apply
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-diff"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 3 guide"
+                />
+              </button>
 
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'sandbox' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('sandbox')}
-            >
-              <Activity size={16} /> 4. Sandbox Lab & Probes
-            </button>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'sandbox' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('sandbox')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <Activity size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  4. Sandbox Lab & Probes
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-sandbox"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 4 guide"
+                />
+              </button>
+            </div>
 
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'roi' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('roi')}
-            >
-              <DollarSign size={16} /> 5. FinOps Cloud ROI
-            </button>
+            {/* Row 2: Tabs 5 - 7 */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', width: '100%' }}>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'roi' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('roi')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <DollarSign size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  5. FinOps Cloud ROI
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-roi"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 5 guide"
+                />
+              </button>
 
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'security' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('security')}
-            >
-              <ShieldCheck size={16} /> 6. CIS Security Scorecard
-            </button>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'trophies' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('trophies')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <Trophy size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  6. Trophy Room
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-trophies"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 6 guide"
+                />
+              </button>
 
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'trophies' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('trophies')}
-            >
-              <Trophy size={16} /> 7. Trophy Room
-            </button>
-
-            <button
-              className={`tab-btn ${activeWorkspaceTab === 'export' ? 'active' : ''}`}
-              onClick={() => setActiveWorkspaceTab('export')}
-            >
-              <Download size={16} /> 8. Export Hub
-            </button>
+              <button
+                className={`tab-btn ${activeWorkspaceTab === 'export' ? 'active' : ''}`}
+                onClick={() => setActiveWorkspaceTab('export')}
+                style={{ justifyContent: 'center', padding: '0.45rem 0.5rem', fontSize: '0.8rem', width: '100%' }}
+              >
+                <Download size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  7. Export Hub
+                </span>
+                <HelpCalloutTrigger
+                  featureId="tab-export"
+                  onOpenHelp={handleOpenHelp}
+                  title="What's this tab? Click for Tab 7 guide"
+                />
+              </button>
+            </div>
           </nav>
 
           {/* Studio Tab Content */}
@@ -838,7 +947,7 @@ jobs:
             ) : report ? (
               <>
                 {activeWorkspaceTab === 'metrics' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <MetricCards
                   baseline={report.baseline}
                   optimized={report.optimized}
@@ -855,66 +964,66 @@ jobs:
             )}
 
             {activeWorkspaceTab === 'deps' && (
-              <DependencyMatrix
-                initialProd={prodPackages}
-                initialDev={devPackages}
-                prunedList={report.pruned_dependencies as PrunedDependency[]}
-                onClassificationChange={(p, d) => {
-                  setProdPackages(p);
-                  setDevPackages(d);
-                }}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <DependencyMatrix
+                  initialProd={prodPackages}
+                  initialDev={devPackages}
+                  prunedList={report.pruned_dependencies as PrunedDependency[]}
+                  onClassificationChange={(p, d) => {
+                    setProdPackages(p);
+                    setDevPackages(d);
+                  }}
+                />
+              </div>
             )}
 
             {activeWorkspaceTab === 'diff' && (
-              <DiffViewer
-                originalDockerfile={diffData?.originalDockerfile || ''}
-                optimizedDockerfile={diffData?.optimizedDockerfile || ''}
-                unifiedDiff={diffData?.unifiedDiff || ''}
-                improvements={diffData?.improvements || []}
-                onApply={handleApplyToProject}
-                onRollback={handleRollback}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <DiffViewer
+                  originalDockerfile={diffData?.originalDockerfile || ''}
+                  optimizedDockerfile={diffData?.optimizedDockerfile || ''}
+                  unifiedDiff={diffData?.unifiedDiff || ''}
+                  improvements={diffData?.improvements || []}
+                  onApply={handleApplyToProject}
+                  onRollback={handleRollback}
+                />
+              </div>
             )}
 
             {activeWorkspaceTab === 'sandbox' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <SandboxStudio
                   projectPath={projectPath}
                   onRollback={handleRollback}
                   onOpenFeedback={openFeedbackModal}
-                />
-
-                <GoAConsole
-                  goaData={report.goa_verification}
+                  verificationData={report.goa_verification}
                   onReVerify={handleReVerify}
                 />
               </div>
             )}
 
             {activeWorkspaceTab === 'roi' && (
-              <CloudROICalculator
-                baselineMb={report.baseline.uncompressed_size_mb}
-                optimizedMb={report.optimized.uncompressed_size_mb}
-                onOpenFeedback={openFeedbackModal}
-              />
-            )}
-
-            {activeWorkspaceTab === 'security' && (
-              <SecurityScorecard
-                scorecard={securityScorecard}
-                onOpenFeedback={openFeedbackModal}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <CloudROICalculator
+                  baselineMb={report.baseline.uncompressed_size_mb}
+                  optimizedMb={report.optimized.uncompressed_size_mb}
+                  onOpenFeedback={openFeedbackModal}
+                />
+              </div>
             )}
 
             {activeWorkspaceTab === 'trophies' && (
-              <AchievementTrophyCard
-                onOpenFeedback={openFeedbackModal}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <AchievementTrophyCard
+                  onOpenFeedback={openFeedbackModal}
+                />
+              </div>
             )}
 
             {activeWorkspaceTab === 'export' && (
-              <ExportHub onFetchExport={handleFetchExport} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <ExportHub onFetchExport={handleFetchExport} />
+              </div>
             )}
               </>
             ) : null}
@@ -961,6 +1070,14 @@ jobs:
         }}
         context={feedbackContext}
         projectName={selectedImage || projectPath}
+      />
+
+      {/* In-Line Callout Feature & Tab Help Modal */}
+      <FeatureHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        initialFeatureId={activeHelpFeature}
+        onNavigateTab={(tab) => setActiveWorkspaceTab(tab)}
       />
     </div>
   );

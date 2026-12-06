@@ -95,7 +95,7 @@ export const ExportHub: React.FC<ExportHubProps> = ({ onFetchExport }) => {
           <span className="badge badge-blue">{activeFormat.toUpperCase()}</span>
         </div>
 
-        <pre className="code-view" style={{ maxHeight: '480px' }}>
+        <pre className="code-view no-scrollbar" style={{ maxHeight: '480px', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
           {loading ? 'Generating export payload...' : content}
         </pre>
       </div>

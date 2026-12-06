@@ -6,7 +6,7 @@ def test_multiarch_synthesizer_generates_buildx_template():
 
     assert "FROM --platform=$BUILDPLATFORM" in dockerfile
     assert "ARG TARGETPLATFORM" in dockerfile
-    assert "FROM python:3.11-slim AS runtime" in dockerfile
+    assert "FROM python:3.12-slim AS runtime" in dockerfile
 
     cmd = synth.generate_buildx_command("my-org/my-image:latest", platforms=["linux/amd64", "linux/arm64"])
     assert "docker buildx build" in cmd

@@ -21,7 +21,13 @@ from rover_slim.models import (
 )
 from rover_slim.auditors.bloat_explainer import BloatExplainerAuditor
 from rover_slim.auditors.cloud_roi_calculator import CloudROICalculator
-from rover_slim.auditors.security_scorecard import SecurityScorecardAuditor
+
+
+def validate_project_path(raw_path: str) -> str:
+    """Validates and normalizes a project path, rejecting null bytes or empty paths."""
+    if not raw_path or "\x00" in raw_path:
+        raise HTTPException(status_code=400, detail="Invalid project path.")
+    return os.path.abspath(os.path.normpath(raw_path))
 
 class PathRequest(BaseModel):
     path: str = Field(".", description="Target directory path of the project to inspect or optimize")
@@ -385,13 +391,13 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.post("/api/verify")
-    def verify_goa(req: VerifyRequest):
-        target_path = os.path.abspath(req.path)
+    def verify_runtime(req: VerifyRequest):
+        target_path = validate_project_path(req.path)
         if not os.path.exists(target_path):
             raise HTTPException(status_code=404, detail=f"Target path '{req.path}' does not exist.")
         try:
             engine = RoverSlimEngine(root_dir=target_path, config_path=req.config_path)
-            results = engine.sentinel.run_full_goa_verification(req.image)
+            results = engine.verify(req.image)
             return {
                 "status": "success",
                 "verification": results
@@ -413,7 +419,7 @@ def create_app() -> FastAPI:
                 content = report.model_dump_json(indent=2)
                 return {"format": "json", "content": content}
             elif req.format == "github_action":
-                content = """name: Rover-Slim Container Optimization & GoA Sentinel
+                content = """name: Rover-Slim Autonomous Container Optimization
 
 on:
   pull_request:
@@ -436,8 +442,8 @@ jobs:
       - name: Install Rover-Slim
         run: pip install rover-slim
 
-      - name: Run Optimization & GoA Sentinel Check
-        run: rover-slim optimize . --verify-goa
+      - name: Run Optimization & Runtime Verification
+        run: rover-slim optimize . --verify
 
       - name: Post Optimization Report to PR
         if: github.event_name == 'pull_request'
@@ -455,7 +461,7 @@ rover_slim_job:
   image: python:3.13-slim
   script:
     - pip install rover-slim
-    - rover-slim optimize . --verify-goa
+    - rover-slim optimize . --verify
   artifacts:
     reports:
       dotenv: .rover-slim/report.json
@@ -505,18 +511,6 @@ rover_slim_job:
             daily_deployments=req.daily_deployments,
             cluster_nodes=req.cluster_nodes
         )
-
-    @app.post("/api/security-scorecard")
-    def audit_security(req: PathRequest):
-        """Audits CIS Docker benchmark rules and unprivileged non-root status."""
-        target_dir = os.path.abspath(req.path)
-        if not os.path.exists(target_dir):
-            raise HTTPException(status_code=404, detail=f"Target path '{req.path}' not found.")
-        try:
-            auditor = SecurityScorecardAuditor(target_dir)
-            return auditor.audit()
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
 
     @app.post("/api/feedback")
     def submit_feedback(payload: FeedbackPayload):

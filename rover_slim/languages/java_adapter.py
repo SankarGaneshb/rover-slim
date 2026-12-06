@@ -264,13 +264,17 @@ COPY --from=extractor /workspace/spring-boot-loader/ ./ 2>/dev/null || true
 COPY --from=extractor /workspace/snapshot-dependencies/ ./ 2>/dev/null || true
 COPY --from=extractor /workspace/application/ ./
 
+# Universal Classpath & Container Memory Support (Multi-Node Resilient)
+ENV CLASSPATH="/app:/app/lib/*" \\
+    JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Djava.io.tmpdir=/tmp"
+
 USER 10001:10001
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \\
   CMD wget -qO- http://localhost:8080/actuator/health || wget -qO- http://localhost:8080/health || exit 1
 
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-Djava.io.tmpdir=/tmp", "org.springframework.boot.loader.launch.JarLauncher"]
 """
 
     def discover_health_probes(self, root_dir: str) -> List[ProbeConfig]:

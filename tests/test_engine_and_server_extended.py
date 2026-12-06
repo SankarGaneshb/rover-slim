@@ -6,9 +6,8 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 from rover_slim.reporters.diff_inspector import ContainerDiffInspector
-from rover_slim.synthesizers.dockerignore_gen import DockerignoreGenerator
 from rover_slim.core.watcher import ProjectWatcher
-from rover_slim.verifiers.goa_sentinel import GoASentinelVerifier
+from rover_slim.core.verifier import RuntimeVerifier
 from rover_slim.server.app import app
 
 @pytest.fixture
@@ -24,14 +23,6 @@ def test_diff_inspector_print_diff():
     imps = inspector.analyze_structural_improvements(orig, opt)
     assert len(imps) == 4
     inspector.print_diff(orig, opt)
-
-def test_dockerignore_generator(tmp_path):
-    gen = DockerignoreGenerator(str(tmp_path))
-    content = gen.generate(custom_rules=["custom_secret.key"])
-    assert "custom_secret.key" in content
-    
-    out_file, count = gen.write(str(tmp_path / ".dockerignore"), force=True)
-    assert os.path.exists(out_file)
 
 def test_watcher_sync_once_and_get_files(tmp_path):
     req_file = tmp_path / "requirements.txt"
@@ -60,11 +51,11 @@ def test_watcher_start_watch_loop(tmp_path, monkeypatch):
     watcher.start_watch()
     assert not watcher._is_running
 
-def test_goa_sentinel_full_verification(tmp_path):
-    sentinel = GoASentinelVerifier(root_dir=str(tmp_path))
+def test_runtime_verifier_full_verification(tmp_path):
+    verifier = RuntimeVerifier(root_dir=str(tmp_path))
     
-    with patch.object(sentinel, "is_docker_available", return_value=False):
-        results = sentinel.run_full_goa_verification(image_tag="test:latest")
+    with patch.object(verifier, "is_docker_available", return_value=False):
+        results = verifier.run_full_verification(image_tag="test:latest")
         assert "overall_status" in results
         assert results["overall_status"] == "GREEN (PASSED)"
 

@@ -60,7 +60,7 @@ def test_cli_optimize_failed_rollback(tmp_path, monkeypatch):
     monkeypatch.setattr("rover_slim.core.engine.RoverSlimEngine.optimize", lambda *args, **kwargs: mock_report)
     result = runner.invoke(app, ["optimize", str(tmp_path)])
     assert result.exit_code == 1
-    assert "Optimization failed runtime GoA verification" in result.output
+    assert "Optimization failed runtime verification" in result.output
 
 def test_cli_diff_command(tmp_path):
     result = runner.invoke(app, ["diff", str(tmp_path)])
@@ -81,7 +81,7 @@ def test_cli_rollback_command(tmp_path):
 def test_cli_verify_command(tmp_path):
     result = runner.invoke(app, ["verify", str(tmp_path)])
     assert result.exit_code == 0
-    assert "GoA Sentinel Result" in result.output
+    assert "Runtime Verification Result" in result.output
 
 def test_cli_init_command(tmp_path):
     result = runner.invoke(app, ["init", str(tmp_path)])
@@ -138,7 +138,7 @@ def test_cli_error_branches(tmp_path, monkeypatch):
     assert "Rollback failed" in result.output
 
     # Verify error
-    monkeypatch.setattr("rover_slim.verifiers.goa_sentinel.GoASentinelVerifier.run_full_goa_verification", MagicMock(side_effect=Exception("Verify err")))
+    monkeypatch.setattr("rover_slim.core.verifier.RuntimeVerifier.run_full_verification", MagicMock(side_effect=Exception("Verify err")))
     result = runner.invoke(app, ["verify", str(tmp_path)])
     assert result.exit_code == 1
     assert "Verification failed" in result.output

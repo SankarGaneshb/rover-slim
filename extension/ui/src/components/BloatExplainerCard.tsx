@@ -39,9 +39,20 @@ export const BloatExplainerCard: React.FC<BloatExplainerCardProps> = ({
 
   if (!report) {
     return (
-      <div className="card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-        <HelpCircle size={36} color="var(--text-dim)" style={{ margin: '0 auto 0.5rem auto' }} />
-        <p style={{ fontSize: '0.875rem' }}>Run an audit to diagnose container fat and structural bloat.</p>
+      <div
+        className="card"
+        style={{
+          textAlign: 'center',
+          padding: '0.55rem 1rem',
+          color: 'var(--text-muted)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.45rem',
+        }}
+      >
+        <HelpCircle size={15} color="var(--text-dim)" />
+        <span style={{ fontSize: '0.8rem' }}>Run an audit to diagnose container fat and structural bloat.</span>
       </div>
     );
   }

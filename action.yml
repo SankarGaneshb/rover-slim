@@ -1,5 +1,5 @@
 name: "Rover-Slim Container Optimization & Governance"
-description: "Audit, optimize, and shrink polyglot containers (Java, .NET, Node.js, Python) via AST dependency pruning, multi-stage builds, and GoA sentinel checks."
+description: "Audit, optimize, and shrink polyglot containers (Java, .NET, Node.js, Rust, Python) via AST dependency pruning, multi-stage builds, and runtime verification."
 author: "Sankar Ganesh B"
 branding:
   icon: "zap"
@@ -18,8 +18,8 @@ inputs:
     description: "Maximum allowable layer waste percentage"
     required: false
     default: "10"
-  verify_goa:
-    description: "Run Green-on-Arrival sentinel verification probes"
+  verify:
+    description: "Run runtime verification probes"
     required: false
     default: "true"
   auto_commit:
@@ -59,7 +59,7 @@ runs:
       id: run-rover-slim
       shell: bash
       run: |
-        rover-slim optimize "${{ inputs.project_path }}" --verify-goa
+        rover-slim optimize "${{ inputs.project_path }}" --verify
         if [ -f .rover-slim/report.json ]; then
           python -c '
           import json, os

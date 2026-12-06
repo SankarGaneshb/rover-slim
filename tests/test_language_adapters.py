@@ -55,7 +55,7 @@ def health_check():
         config = RoverSlimConfig()
         df = adapter.synthesize_dockerfile(config, tmpdir)
         assert "FROM" in df
-        assert "USER appuser" in df
+        assert "USER 10001:10001" in df
 
         # Test probe discovery
         probes = adapter.discover_health_probes(tmpdir)

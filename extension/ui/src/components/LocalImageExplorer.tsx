@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { HardDrive, Search, RefreshCw, Zap, Layers, AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
+import { HelpCalloutTrigger } from './HelpCalloutTrigger';
 
 export interface LocalDockerImage {
   id: string;
@@ -14,6 +15,7 @@ interface LocalImageExplorerProps {
   onSelectAndAudit: (imageTag: string) => void;
   onRefresh: () => Promise<void>;
   isLoading: boolean;
+  onOpenHelp?: (featureId: string) => void;
 }
 
 export const LocalImageExplorer: React.FC<LocalImageExplorerProps> = ({
@@ -22,6 +24,7 @@ export const LocalImageExplorer: React.FC<LocalImageExplorerProps> = ({
   onSelectAndAudit,
   onRefresh,
   isLoading,
+  onOpenHelp,
 }) => {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState<number | 'all'>(5);
@@ -133,7 +136,7 @@ export const LocalImageExplorer: React.FC<LocalImageExplorerProps> = ({
           </div>
         ) : (
           <>
-            <div style={{ overflowX: 'auto' }}>
+            <div style={{ overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' }} className="no-scrollbar">
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)' }}>
@@ -141,7 +144,18 @@ export const LocalImageExplorer: React.FC<LocalImageExplorerProps> = ({
                     <th style={{ padding: '0.65rem 1rem' }}>Image ID</th>
                     <th style={{ padding: '0.65rem 1rem', textAlign: 'right' }}>Image Size</th>
                     <th style={{ padding: '0.65rem 1rem' }}>Created</th>
-                    <th style={{ padding: '0.65rem 1rem', textAlign: 'right' }}>Optimization Action</th>
+                    <th style={{ padding: '0.65rem 1rem', textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', justifyContent: 'flex-end' }}>
+                        <span>Optimization Action</span>
+                        {onOpenHelp && (
+                          <HelpCalloutTrigger
+                            featureId="audit-and-slim"
+                            onOpenHelp={onOpenHelp}
+                            title="What is Audit & Slim? Click for feature guide"
+                          />
+                        )}
+                      </div>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -173,21 +187,30 @@ export const LocalImageExplorer: React.FC<LocalImageExplorerProps> = ({
                           {img.created ? new Date(img.created).toLocaleDateString() : 'Local build'}
                         </td>
                         <td style={{ padding: '0.65rem 1rem', textAlign: 'right' }}>
-                          <button
-                            className={`btn ${isSelected ? 'btn-success' : 'btn-primary'}`}
-                            style={{ padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}
-                            onClick={() => onSelectAndAudit(img.tag)}
-                          >
-                            {isSelected ? (
-                              <>
-                                <CheckCircle2 size={14} /> Selected
-                              </>
-                            ) : (
-                              <>
-                                <Zap size={14} /> Audit & Slim <ArrowRight size={14} />
-                              </>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', justifyContent: 'flex-end' }}>
+                            <button
+                              className={`btn ${isSelected ? 'btn-success' : 'btn-primary'}`}
+                              style={{ padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}
+                              onClick={() => onSelectAndAudit(img.tag)}
+                            >
+                              {isSelected ? (
+                                <>
+                                  <CheckCircle2 size={14} /> Selected
+                                </>
+                              ) : (
+                                <>
+                                  <Zap size={14} /> Audit & Slim <ArrowRight size={14} />
+                                </>
+                              )}
+                            </button>
+                            {onOpenHelp && (
+                              <HelpCalloutTrigger
+                                featureId="audit-and-slim"
+                                onOpenHelp={onOpenHelp}
+                                title="What is Audit & Slim? Click for feature guide"
+                              />
                             )}
-                          </button>
+                          </div>
                         </td>
                       </tr>
                     );

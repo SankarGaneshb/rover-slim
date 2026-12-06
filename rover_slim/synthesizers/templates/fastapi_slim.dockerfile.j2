@@ -1,8 +1,13 @@
 # ==============================================================================
 # STAGE 1: Ephemeral Build & Dependency Wheel Builder
 # ==============================================================================
-FROM {{ target_base_image }} AS builder
+FROM {{ target_base_image | default('python:3.12-slim') }} AS builder
 
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+ARG OPTIONAL_PLUGINS=""
 WORKDIR /build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -13,12 +18,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-prod.txt .
-RUN pip install --no-cache-dir --user -r requirements-prod.txt
+RUN pip install --no-cache-dir --prefix=/install -r requirements-prod.txt ${OPTIONAL_PLUGINS}
 
 # ==============================================================================
 # STAGE 2: Hardened Minimal FastAPI Runtime
 # ==============================================================================
-FROM {{ target_base_image }} AS runtime
+FROM {{ target_base_image | default('python:3.12-slim') }} AS runtime
 
 WORKDIR /app
 
@@ -29,22 +34,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 RUN groupadd -g 10001 appuser && \
-    useradd -u 10001 -g appuser -d /app -s /bin/false appuser
+    useradd -u 10001 -g appuser -d /app -s /bin/sh -M appuser
 
-COPY --from=builder /root/.local /home/appuser/.local
+COPY --from=builder /install /usr/local
 
-ENV PATH="/home/appuser/.local/bin:$PATH" \
-    PYTHONUNBUFFERED=1 \
+ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPATH="/app:$PYTHONPATH"
+    PYTHONPATH="/app"
 
 COPY --chown=appuser:appuser . .
 
-USER appuser
+# Universal Namespace Anchor: Guarantees module resolution across all working directories
+RUN if [ -d "/app/{{ package_name | default('app') }}" ]; then \
+      ln -sf /app/{{ package_name | default('app') }} /usr/local/lib/{{ python_version_dir | default('python3.12') }}/site-packages/{{ package_name | default('app') }}; \
+    fi
+
+USER 10001:10001
 
 EXPOSE {{ port | default(8080) }}
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD curl -f http://localhost:{{ port | default(8080) }}/health || exit 1
 
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "{{ port | default(8080) }}", "--workers", "1"]
+CMD ["uvicorn", "{{ entry_module | default('server') }}:app", "--host", "0.0.0.0", "--port", "{{ port | default(8080) }}", "--workers", "1"]

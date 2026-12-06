@@ -88,10 +88,10 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ baseline, optimized, s
           </div>
         </div>
 
-        {/* GoA Verification Health */}
+        {/* Runtime Verification Health */}
         <div className="card" style={{ borderLeft: '4px solid #10b981' }}>
           <div className="card-title">
-            <span>GoA Sentinel Status</span>
+            <span>Runtime Verification</span>
             <ShieldCheck size={18} color="#10b981" />
           </div>
           <div className="card-stat">
@@ -111,7 +111,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ baseline, optimized, s
           <Zap size={18} color="#38bdf8" /> Container Layer & Transfer Metrics Comparison
         </h3>
 
-        <div style={{ overflowX: 'auto' }}>
+        <div style={{ overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' }} className="no-scrollbar">
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)' }}>

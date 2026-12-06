@@ -162,7 +162,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
               </span>
               <span className="badge badge-orange">Before</span>
             </div>
-            <pre className="code-view">{originalDockerfile || '# No Dockerfile found in project root'}</pre>
+            <pre className="code-view no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>{originalDockerfile || '# No Dockerfile found in project root'}</pre>
           </div>
 
           {/* Synthesized Multi-Stage Dockerfile */}
@@ -173,7 +173,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
               </span>
               <span className="badge badge-green">Optimized Candidate</span>
             </div>
-            <pre className="code-view">{optimizedDockerfile}</pre>
+            <pre className="code-view no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>{optimizedDockerfile}</pre>
           </div>
         </div>
       ) : (
@@ -183,7 +183,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({
               <GitCompare size={16} color="#38bdf8" /> Unified Patch Diff
             </span>
           </div>
-          <pre className="code-view">
+          <pre className="code-view no-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             {unifiedDiff.split('\n').map((line, i) => {
               let color = '#e2e8f0';
               let bg = 'transparent';

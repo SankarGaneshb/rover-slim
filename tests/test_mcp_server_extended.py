@@ -43,7 +43,7 @@ def test_mcp_fallback_jsonrpc():
         json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "audit_container", "arguments": {"project_path": "."}}}),
         json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "optimize_project", "arguments": {"project_path": "."}}}),
-        json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "verify_goa", "arguments": {"project_path": "."}}}),
+        json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "verify_container", "arguments": {"project_path": "."}}}),
         json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "get_markdown_report", "arguments": {"project_path": "."}}}),
         json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "decouple_project", "arguments": {"asset_path": "dist", "mount_path": "/app/static", "remote_artifact_ref": "ghcr.io/myorg/assets:v1"}}}),
         json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "invalid_tool", "arguments": {}}})
@@ -112,7 +112,7 @@ def test_fastmcp_real_tool_annotations():
     assert by_name["audit_container"].destructiveHint is False
     assert by_name["optimize_project"].readOnlyHint is False
     assert by_name["optimize_project"].destructiveHint is True
-    assert by_name["verify_goa"].readOnlyHint is True
+    assert by_name["verify_container"].readOnlyHint is True
     assert by_name["get_markdown_report"].readOnlyHint is True
     assert by_name["decouple_project"].readOnlyHint is False
     assert by_name["decouple_project"].destructiveHint is False

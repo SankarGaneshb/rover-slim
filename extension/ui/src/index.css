@@ -86,10 +86,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Scrollbar */
+/* Custom Scrollbar - Suppressed horizontal and streamlined vertical */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 0px;
+}
+::-webkit-scrollbar:horizontal {
+  height: 0px;
+  display: none;
 }
 ::-webkit-scrollbar-track {
   background: var(--bg-main);
@@ -100,6 +104,17 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-dim);
+}
+
+/* Utilities to prevent scrollbars on both sides */
+.no-scrollbar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Layout Utilities */
@@ -233,10 +248,19 @@ body {
 /* Nav Tabs */
 .tabs-nav {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   border-bottom: 1px solid var(--border-color);
   margin-bottom: 1.5rem;
-  overflow-x: auto;
+  overflow-x: hidden;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tabs-nav::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .tab-btn {
