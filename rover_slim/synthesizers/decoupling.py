@@ -245,8 +245,14 @@ class DecouplingSynthesizer:
             "volumeMounts": app_mounts,
         }]
 
-        # 4. Construct workload structure
+        # 4. Construct workload structure with multi-node fsGroup harmonization
         pod_spec = {
+            "securityContext": {
+                "runAsUser": self.init_config.run_as_user,
+                "runAsGroup": self.init_config.run_as_user,
+                "fsGroup": self.init_config.run_as_user,
+                "runAsNonRoot": self.init_config.run_as_non_root,
+            },
             "volumes": volumes,
             "initContainers": init_containers,
             "containers": containers,

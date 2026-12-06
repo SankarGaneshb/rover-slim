@@ -285,6 +285,9 @@ RUN addgroup -g 10001 -S appgroup && adduser -u 10001 -S appuser -G appgroup
 # Copy published artifacts from build stage
 COPY --from=build /app/publish ./
 
+# Universal Binary Anchor: Guarantees invocation from ANY working directory
+RUN if [ -f "./{dll_name}" ]; then ln -sf /app/{dll_name} /usr/local/bin/{dll_name}; fi
+
 USER 10001:10001
 EXPOSE {port}
 ENV ASPNETCORE_URLS=http://+:{port} \\

@@ -14,6 +14,9 @@ class VerificationConfig(BaseModel):
     auto_discover: bool = True
     startup_command: Optional[str] = "python -c 'import server'"
     probes: List[ProbeConfig] = Field(default_factory=list)
+    verify_root_import: bool = True
+    verify_non_root: bool = True
+    verify_binaries: bool = True
 
 class OptimizationThresholds(BaseModel):
     max_image_size_mb: float = 350.0
@@ -22,10 +25,13 @@ class OptimizationThresholds(BaseModel):
     fail_on_cve_severity: List[str] = Field(default_factory=lambda: ["CRITICAL"])
 
 class BuildConfig(BaseModel):
-    target_base_image: str = "python:3.11-slim"
+    target_base_image: str = "python:3.12-slim"
     enable_multistage: bool = True
     strip_node_runtime: bool = True
     frontend_dist_path: Optional[str] = None
+    optional_plugins: List[str] = Field(default_factory=list)
+    package_name: Optional[str] = None
+    python_version_dir: Optional[str] = "python3.12"
 
 class ReportingConfig(BaseModel):
     formats: List[str] = Field(default_factory=lambda: ["terminal", "markdown", "html", "json"])

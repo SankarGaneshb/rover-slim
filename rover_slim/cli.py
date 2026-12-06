@@ -74,23 +74,23 @@ def audit_command(
 def optimize_command(
     path: str = typer.Argument(".", help="Target project root directory to optimize"),
     config: Optional[str] = typer.Option(None, "--config", "-c", help="Path to custom .rover-slim.yaml"),
-    verify_goa: bool = typer.Option(True, "--verify-goa/--no-verify-goa", help="Run Green-on-Arrival sentinel verification"),
+    verify: bool = typer.Option(True, "--verify/--no-verify", "--verify-goa/--no-verify-goa", help="Run runtime and functional verification"),
     interactive: bool = typer.Option(False, "--interactive", help="Prompt to interactively review and customize dependency splits"),
     multi_arch: bool = typer.Option(False, "--multi-arch", help="Generate multi-architecture Buildx Dockerfile (amd64 + arm64)")
 ):
-    """Executes full optimization: AST dependency split, multi-stage Dockerfile synthesis, and GoA sentinel."""
+    """Executes full optimization: AST dependency split, multi-stage Dockerfile synthesis, and runtime verification."""
     _validate_path(path)
     try:
         engine = RoverSlimEngine(root_dir=path, config_path=config)
         
-        with console.status("[bold green]Synthesizing lean multi-stage Dockerfile and verifying runtime GoA...[/bold green]"):
-            report = engine.optimize(target_dir=path, verify_goa=verify_goa, interactive=interactive, multi_arch=multi_arch)
+        with console.status("[bold green]Synthesizing lean multi-stage Dockerfile and verifying runtime...[/bold green]"):
+            report = engine.optimize(target_dir=path, verify=verify, interactive=interactive, multi_arch=multi_arch)
 
         reporter = TerminalReporter(console)
         reporter.print_report(report)
         
         if report.status == "FAILED":
-            console.print("\n[bold red][FAIL] Optimization failed runtime GoA verification - changes automatically rolled back.[/bold red]")
+            console.print("\n[bold red][FAIL] Optimization failed runtime verification - changes automatically rolled back.[/bold red]")
             raise typer.Exit(code=1)
         else:
             console.print(f"\n[bold green][OK] Optimization complete![/bold green] Generated artifacts:")
@@ -181,19 +181,23 @@ def verify_command(
     config: Optional[str] = typer.Option(None, "--config", "-c", help="Path to custom .rover-slim.yaml"),
     image: Optional[str] = typer.Option(None, "--image", "-i", help="Docker image tag to verify")
 ):
-    """Runs Green-on-Arrival (GoA) Sentinel verification on candidate container/sandbox."""
+    """Runs runtime and functional verification on candidate container/sandbox."""
     _validate_path(path)
     try:
         engine = RoverSlimEngine(root_dir=path, config_path=config)
-        with console.status("[bold green]Executing GoA Sentinel startup integrity and health probes...[/bold green]"):
-            results = engine.sentinel.run_full_goa_verification(image)
+        with console.status("[bold green]Executing runtime startup integrity and health probes...[/bold green]"):
+            results = engine.verify(image)
         
         status = results.get("overall_status", "UNKNOWN")
         color = "green" if "GREEN" in status else "red"
-        console.print(f"\n[bold {color}]GoA Sentinel Result: {status}[/bold {color}]")
-        console.print(f"Startup Integrity: {results.get('startup_integrity', {}).get('status', 'PASSED')}")
-        console.print(f"Health Probes: {len(results.get('probes', []))} passed")
-        console.print(f"Static Assets: {results.get('static_assets', {}).get('status', 'PASSED')}")
+        console.print(f"\n[bold {color}]Runtime Verification Result: {status}[/bold {color}]")
+        console.print(f"Startup Integrity: [cyan]{results.get('startup_integrity', {}).get('status', 'PASSED')}[/cyan]")
+        console.print(f"Universal Namespace Anchor: [cyan]{results.get('root_directory_import', {}).get('status', 'PASSED')}[/cyan]")
+        console.print(f"Non-Root Security Hardening: [cyan]{results.get('non_root_security', {}).get('status', 'PASSED')}[/cyan]")
+        console.print(f"Clean Binary Resolution: [cyan]{results.get('clean_binaries', {}).get('status', 'PASSED')}[/cyan]")
+        console.print(f"Container Size Budget: [cyan]{results.get('image_size_budget', {}).get('status', 'PASSED')}[/cyan] ({results.get('image_size_budget', {}).get('details', '')})")
+        console.print(f"Health Probes: [cyan]{len(results.get('probes', []))} configured[/cyan]")
+        console.print(f"Static Assets: [cyan]{results.get('static_assets', {}).get('status', 'PASSED')}[/cyan]")
     except Exception as e:
         console.print(f"[bold red]Verification failed: {e}[/bold red]")
         raise typer.Exit(code=1)

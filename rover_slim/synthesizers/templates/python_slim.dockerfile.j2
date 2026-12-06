@@ -1,8 +1,13 @@
 # ==============================================================================
 # STAGE 1: Ephemeral Build & Compilation Environment
 # ==============================================================================
-FROM {{ target_base_image }} AS builder
+FROM {{ target_base_image | default('python:3.12-slim') }} AS builder
 
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+ARG OPTIONAL_PLUGINS=""
 WORKDIR /build
 
 # Install build-time compiler tools and header packages
@@ -13,14 +18,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-dev \
  && rm -rf /var/lib/apt/lists/*
 
-# Copy lean production requirements and install wheels into dedicated prefix
+# Copy lean production requirements and install wheels into isolated prefix
 COPY requirements-prod.txt .
-RUN pip install --no-cache-dir --user -r requirements-prod.txt
+RUN pip install --no-cache-dir --prefix=/install -r requirements-prod.txt ${OPTIONAL_PLUGINS}
 
 # ==============================================================================
-# STAGE 2: Minimal Distroless / Slim Production Runtime
+# STAGE 2: Minimal Distroless / Hardened Slim Production Runtime
 # ==============================================================================
-FROM {{ target_base_image }} AS runtime
+FROM {{ target_base_image | default('python:3.12-slim') }} AS runtime
 
 WORKDIR /app
 
@@ -31,28 +36,32 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
  && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# Security: Create non-root system user and group
+# Security: Create non-root system user and group (10001:10001)
 RUN groupadd -g 10001 appuser && \
-    useradd -u 10001 -g appuser -d /app -s /bin/false appuser
+    useradd -u 10001 -g appuser -d /app -s /bin/sh -M appuser
 
-# Copy pre-built isolated Python packages from builder stage
-COPY --from=builder /root/.local /home/appuser/.local
+# Transfer pre-compiled dependencies and executables directly into system Python
+COPY --from=builder /install /usr/local
 
 # Set environment paths and disable byte-code writing
-ENV PATH="/home/appuser/.local/bin:$PATH" \
-    PYTHONUNBUFFERED=1 \
+ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPATH="/app:$PYTHONPATH"
+    PYTHONPATH="/app"
 
 # Copy application source code with non-root ownership
 COPY --chown=appuser:appuser . .
+
+# Universal Namespace Anchor: Guarantees module resolution from ANY working directory (/, /tmp, or PVC mounts)
+RUN if [ -d "/app/{{ package_name | default('app') }}" ]; then \
+      ln -sf /app/{{ package_name | default('app') }} /usr/local/lib/{{ python_version_dir | default('python3.12') }}/site-packages/{{ package_name | default('app') }}; \
+    fi
 
 {% if frontend_dist_path %}
 # Retain pre-built frontend distribution assets
 COPY --chown=appuser:appuser {{ frontend_dist_path }} ./{{ frontend_dist_path }}
 {% endif %}
 
-USER appuser
+USER 10001:10001
 
 EXPOSE {{ port | default(8080) }}
 

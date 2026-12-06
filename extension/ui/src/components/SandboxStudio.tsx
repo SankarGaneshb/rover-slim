@@ -1,11 +1,35 @@
 import React, { useState } from 'react';
-import { Terminal, Activity, Play, RotateCcw, CheckCircle2, XCircle, Clock, ShieldCheck, Zap, AlertCircle } from 'lucide-react';
+import { Terminal, Activity, Play, RotateCcw, CheckCircle2, XCircle, Clock, ShieldCheck, Zap, AlertCircle, Cpu } from 'lucide-react';
 import { apiCall } from '../utils/api';
+
+interface VerificationProbe {
+  probe: string;
+  type: string;
+  status: string;
+  latency_ms?: number;
+  expected_status?: number;
+}
+
+interface VerificationData {
+  overall_status: string;
+  startup_integrity?: {
+    command?: string;
+    status: string;
+    output?: string;
+  };
+  probes?: VerificationProbe[];
+  static_assets?: {
+    status: string;
+    details?: string;
+  };
+}
 
 interface SandboxStudioProps {
   projectPath: string;
   onRollback: () => void;
   onOpenFeedback: (context: string) => void;
+  verificationData?: VerificationData | null;
+  onReVerify?: () => Promise<void>;
 }
 
 interface ProbeResult {
@@ -27,12 +51,25 @@ interface ProbeResult {
 export const SandboxStudio: React.FC<SandboxStudioProps> = ({
   projectPath,
   onRollback,
-  onOpenFeedback
+  onOpenFeedback,
+  verificationData,
+  onReVerify
 }) => {
   const [probeUrl, setProbeUrl] = useState("http://localhost:8000/health");
   const [isRunningProbe, setIsRunningProbe] = useState(false);
+  const [isReVerifying, setIsReVerifying] = useState(false);
   const [probeResult, setProbeResult] = useState<ProbeResult | null>(null);
   const [rollbackStatus, setRollbackStatus] = useState<string | null>(null);
+
+  const handleReVerifyClick = async () => {
+    if (!onReVerify) return;
+    setIsReVerifying(true);
+    try {
+      await onReVerify();
+    } finally {
+      setIsReVerifying(false);
+    }
+  };
 
   // Simulated live boot log feed
   const [logs] = useState<string[]>([
@@ -95,8 +132,19 @@ export const SandboxStudio: React.FC<SandboxStudioProps> = ({
           </p>
         </div>
 
-        {/* Snapshot & Rollback Button */}
-        <div>
+        {/* Snapshot & Rollback + Re-Verify Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {onReVerify && (
+            <button
+              onClick={handleReVerifyClick}
+              disabled={isReVerifying}
+              className="btn btn-primary"
+              style={{ fontSize: '0.75rem', padding: '0.45rem 0.85rem' }}
+            >
+              <Play size={14} />
+              <span>{isReVerifying ? 'Verifying Runtime...' : 'Re-run Runtime Verification'}</span>
+            </button>
+          )}
           <button
             onClick={handleRollbackClick}
             className="btn btn-secondary"
@@ -150,7 +198,7 @@ export const SandboxStudio: React.FC<SandboxStudioProps> = ({
               <Activity size={16} color="var(--accent-blue)" />
               <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>Live Probe Terminal</span>
             </div>
-            <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Green-on-Arrival (GoA)</span>
+            <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Runtime Verification</span>
           </div>
 
           <div style={{ background: 'var(--bg-card-secondary)', border: '1px solid var(--border-color)', borderRadius: '10px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -222,6 +270,50 @@ export const SandboxStudio: React.FC<SandboxStudioProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Consolidated Runtime Verification Pillars */}
+      {verificationData && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', paddingTop: '0.5rem' }}>
+          <div style={{ background: 'var(--bg-card-secondary)', border: '1px solid var(--border-color)', borderLeft: '4px solid #10b981', borderRadius: '8px', padding: '0.9rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+              <span>Startup Integrity</span>
+              <Cpu size={15} color="#10b981" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main)' }}>
+              {verificationData.startup_integrity?.status || 'PASSED'}
+            </div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '0.25rem', wordBreak: 'break-all' }}>
+              <code>{verificationData.startup_integrity?.command || 'python -c "import server"'}</code>
+            </div>
+          </div>
+
+          <div style={{ background: 'var(--bg-card-secondary)', border: '1px solid var(--border-color)', borderLeft: '4px solid #0ea5e9', borderRadius: '8px', padding: '0.9rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+              <span>Configured Health Probes</span>
+              <Activity size={15} color="#0ea5e9" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main)' }}>
+              {verificationData.probes?.length || 0} Probes
+            </div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
+              Overall: {verificationData.overall_status}
+            </div>
+          </div>
+
+          <div style={{ background: 'var(--bg-card-secondary)', border: '1px solid var(--border-color)', borderLeft: '4px solid #8b5cf6', borderRadius: '8px', padding: '0.9rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+              <span>Static Asset Integrity</span>
+              <ShieldCheck size={15} color="#8b5cf6" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main)' }}>
+              {verificationData.static_assets?.status || 'SKIPPED'}
+            </div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
+              {verificationData.static_assets?.details || 'Frontend build bundles & static routes'}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Sandbox Guarantees Footer */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-color)', fontSize: '0.8rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>

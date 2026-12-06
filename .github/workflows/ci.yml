@@ -75,9 +75,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
-      - name: Run Self-Optimization & GoA Sentinel Verification
+      - name: Run Self-Optimization & Runtime Verification
         run: |
-          rover-slim optimize . --verify-goa
+          rover-slim optimize . --verify
 
       - name: Validate Output Artifacts & Anti-Recursion Safety
         run: |

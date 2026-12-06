@@ -54,4 +54,19 @@ describe('BloatExplainerCard Component', () => {
     fireEvent.click(slimBtn);
     expect(handleApply).toHaveBeenCalledTimes(1);
   });
+
+  it('renders compact message when report is null', () => {
+    const handleApply = vi.fn();
+    const handleFeedback = vi.fn();
+
+    render(
+      <BloatExplainerCard
+        report={null}
+        onApplyOptimization={handleApply}
+        onOpenFeedback={handleFeedback}
+      />
+    );
+
+    expect(screen.getByText(/Run an audit to diagnose container fat and structural bloat\./i)).toBeInTheDocument();
+  });
 });

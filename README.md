@@ -29,7 +29,7 @@
 - **🧬 AST-Driven Dependency Segregation**: Parses source syntax trees to detect genuine runtime dependencies, generating lean production images while quarantining test frameworks (`spring-boot-starter-test`, `xunit`, `jest`, `pytest`).
 - **🏗️ Deterministic Multi-Stage Synthesis**: Synthesizes 2-stage and 3-stage minimal multi-arch Dockerfiles running under unprivileged non-root users (`appuser`, UID `10001`).
 - **🛡️ Context Shielding (`.dockerignore`)**: Automatically detects and shields build contexts from heavy test caches, `.git`, `node_modules`, and local state.
-- **⚡ Green-on-Arrival (GoA) Sentinel**: Boots ephemeral container sandboxes to verify startup integrity, validate active HTTP health probes (`/health`, `/actuator/health`, `/healthz`), and verify static asset graphs before final deployment.
+- **⚡ Autonomous Runtime Verification**: Boots resource-limited ephemeral container sandboxes to verify startup integrity, active HTTP/TCP/script health probes (`/health`, `/actuator/health`, `/healthz`), non-root execution, and static asset graphs before final deployment.
 - **🐳 Container Desktop Extension Workbench (60 FPS)**: Interactive visual studio compatible with both **Docker Desktop** and **Rancher Desktop** featuring cooperative task chunking, live KPI gauges, 2-column dependency matrix, side-by-side Monaco diff inspector, 1-click **Apply** with safety checkpoint rollback, and export hub.
 - **🤖 Model Context Protocol (MCP) Server**: Built-in stdio MCP server for agentic IDEs (Antigravity, Cursor, Claude Desktop), officially listed on [M8ven MCP Registry & Trust Index](https://m8ven.ai/mcp/sankarganeshb/rover-slim) as a **Verified Publisher** with full safety tool annotations.
 
@@ -44,7 +44,7 @@
 | **Build Context Size** | 10.2 MB | **2.4 MB** | **-7.8 MB (-76.5%)** |
 | **OCI Image Layers** | 18 layers | **8 layers** | **-10 layers** |
 | **Installed Packages** | 40 packages | **12 packages** | **-28 packages** |
-| **Runtime GoA Sentinel** | Untested / Breakage Risk | **100% Verified Green** | **Zero Breaking Changes** |
+| **Runtime Verification** | Untested / Breakage Risk | **100% Verified Green** | **Zero Breaking Changes** |
 
 ---
 
@@ -93,7 +93,8 @@ Open **Docker Desktop** or **Rancher Desktop** and click **Rover Slim** in the l
 - **Library Discovery**: Select local Docker images or project repositories.
 - **Interactive Matrix**: Review and customize package splits (Production vs. Development).
 - **Diff Inspector**: Inspect generated multi-stage Dockerfiles side-by-side.
-- **GoA Sentinel**: Run live HTTP health probes and ephemeral container sandboxes.
+- **Sandbox Lab & Runtime Verification**: Run live HTTP health probes and verify startup integrity in ephemeral sandboxes.
+- **FinOps Cloud ROI, Trophy Room & Feedback**: Estimate multi-cloud egress savings, track Eco-Score achievements, and share in-product feedback.
 - **Export Hub**: Generate GitHub PR descriptions, CI/CD YAML workflows, and SBOMs.
 
 ---
@@ -130,7 +131,7 @@ jobs:
           project_path: "."
           max_image_size_mb: "350"
           max_wasted_percent: "10"
-          verify_goa: "true"
+          verify: "true"
           auto_commit: "false"
 ```
 
@@ -141,7 +142,7 @@ jobs:
 | `project_path` | Path to project root | `.` |
 | `max_image_size_mb` | Maximum allowable uncompressed image size in MB | `350` |
 | `max_wasted_percent` | Maximum allowable layer waste percentage | `10` |
-| `verify_goa` | Run Green-on-Arrival sentinel verification probes | `true` |
+| `verify` | Run runtime verification probes | `true` |
 | `auto_commit` | Automatically commit and push segregated requirements and multi-stage Dockerfile | `false` |
 | `github_token` | GitHub token for posting PR summary comments | `${{ github.token }}` |
 
@@ -170,8 +171,8 @@ rover-slim audit . --image my-app:latest
 ### 3. Run End-to-End Optimization
 ```bash
 # Auto-detects runtime (Java/Spring Boot, .NET Core, Node.js, Python)
-# Runs dependency segregation, multi-stage synthesis, and GoA verification
-rover-slim optimize . --verify-goa
+# Runs dependency segregation, multi-stage synthesis, and runtime verification
+rover-slim optimize . --verify
 
 # Interactive wizard mode (customize package classifications)
 rover-slim optimize . --interactive
@@ -242,7 +243,7 @@ Rover-Slim adheres to the official MCP specification risk vocabulary and OpenAI 
 |---|---|:---:|:---:|:---:|:---:|
 | `audit_container` | Audits directory or image for bloat, wasted layers, context leaks, and CVEs | `true` | `false` | `true` | `false` |
 | `get_markdown_report` | Generates GitHub PR markdown diff summary report | `true` | `false` | `true` | `false` |
-| `verify_goa` | Runs Green-on-Arrival Sentinel runtime boot integrity & health probes | `true` | `false` | `true` | `false` |
+| `verify_container` | Runs runtime boot integrity, probe, non-root, and image size verification | `true` | `false` | `true` | `false` |
 | `decouple_project` | Synthesizes K8s emptyDir volume mounts & ORAS test/static asset scripts | `false` | `false` | `true` | `false` |
 | `optimize_project` | Runs end-to-end container optimization & writes multi-stage Dockerfile | `false` | `true` | `true` | `false` |
 

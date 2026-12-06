@@ -45,11 +45,28 @@ class MultiStageSynthesizer:
             else None
         )
 
+        package_name = (
+            overrides.get("package_name")
+            or getattr(self.config.build, "package_name", None)
+            or (self.config.project_name.replace("-", "_") if self.config.project_name else "app")
+        )
+        python_version_dir = (
+            overrides.get("python_version_dir")
+            or getattr(self.config.build, "python_version_dir", "python3.12")
+        )
+        optional_plugins = (
+            overrides.get("optional_plugins")
+            or (" ".join(getattr(self.config.build, "optional_plugins", [])))
+        )
+
         template = self.env.get_template(template_name)
         rendered = template.render(
             target_base_image=target_base_image,
             port=port,
             frontend_dist_path=frontend_dist,
+            package_name=package_name,
+            python_version_dir=python_version_dir,
+            optional_plugins=optional_plugins,
             cmd=overrides.get("cmd") or analysis.cmd,
             entrypoint=overrides.get("entrypoint") or analysis.entrypoint
         )

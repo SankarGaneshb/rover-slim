@@ -25,4 +25,31 @@ describe('SandboxStudio Component', () => {
     fireEvent.click(rollbackBtn);
     expect(handleRollback).toHaveBeenCalledTimes(1);
   });
+
+  it('renders consolidated runtime verification pillars and re-verify action', () => {
+    const handleRollback = vi.fn();
+    const handleFeedback = vi.fn();
+    const handleReVerify = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <SandboxStudio
+        projectPath="/test/app"
+        onRollback={handleRollback}
+        onOpenFeedback={handleFeedback}
+        verificationData={{
+          overall_status: 'GREEN (PASSED)',
+          startup_integrity: { command: 'python -c "import server"', status: 'PASSED' },
+          probes: [{ probe: 'Health', type: 'HTTP GET', status: 'PASSED', latency_ms: 4.2 }],
+          static_assets: { status: 'SKIPPED', details: 'No frontend dist path configured' },
+        }}
+        onReVerify={handleReVerify}
+      />
+    );
+
+    expect(screen.getByText(/Startup Integrity/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 Probes/i)).toBeInTheDocument();
+    const reVerifyBtn = screen.getByText(/Re-run Runtime Verification/i);
+    fireEvent.click(reVerifyBtn);
+    expect(handleReVerify).toHaveBeenCalledTimes(1);
+  });
 });

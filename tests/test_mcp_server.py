@@ -35,7 +35,7 @@ def test_mcp_fallback_jsonrpc_list_and_call(monkeypatch):
     assert tools_by_name["audit_container"]["destructiveHint"] is False
     assert tools_by_name["optimize_project"]["readOnlyHint"] is False
     assert tools_by_name["optimize_project"]["destructiveHint"] is True
-    assert tools_by_name["verify_goa"]["readOnlyHint"] is True
+    assert tools_by_name["verify_container"]["readOnlyHint"] is True
     assert tools_by_name["get_markdown_report"]["readOnlyHint"] is True
     assert tools_by_name["decouple_project"]["readOnlyHint"] is False
     assert tools_by_name["decouple_project"]["destructiveHint"] is False
