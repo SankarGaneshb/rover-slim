@@ -92,7 +92,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ secrets.DOCKERHUB_USERNAME }}/rover-slim
-          short-description: "Autonomous container optimization, AST dependency segregation, and Green-on-Arrival engine."
+          short-description: "Autonomous container optimization, polyglot dependency segregation, and runtime verification engine."
           readme-filepath: ./README.md
 
   # --------------------------------------------------------------------------
@@ -100,6 +100,7 @@ jobs:
   # --------------------------------------------------------------------------
   sync-floating-tags:
     name: Sync Floating Action Tags (v1)
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     needs: build-and-publish
     steps:
@@ -113,14 +114,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           TAG=${GITHUB_REF_NAME}
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+ ]]; then
+            echo "Skipping floating tag sync for non-version ref: $TAG"
+            exit 0
+          fi
           MAJOR=$(echo "$TAG" | cut -d. -f1)
           MINOR=$(echo "$TAG" | cut -d. -f1,2)
           echo "Updating floating tag $MAJOR to point to $TAG"
           git tag -fa "$MAJOR" -m "Rover-Slim $MAJOR Floating Release Tag"
-          git push origin "$MAJOR" --force
+          git push origin "refs/tags/$MAJOR" --force
           echo "Updating floating tag $MINOR to point to $TAG"
           git tag -fa "$MINOR" -m "Rover-Slim $MINOR Floating Minor Tag"
-          git push origin "$MINOR" --force
+          git push origin "refs/tags/$MINOR" --force
 
   # --------------------------------------------------------------------------
   # Step 2 (Autonomous): Live Registry Smoke Test & Stage Draft Release
